@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🏫 즐거운 교실 수업 도우미 (돌림판 & 타이머)</title>
+    <style>
+        /* 글로벌 파스텔 톤 가이드라인 및 CSS 변수 */
+        :root {
+            --primary-bg: #f5f7fb;
+            --card-bg: #ffffff;
+            --text-main: #2d3748;
+            --text-muted: #718096;
+            
+            /* 화사한 파스텔 색상 */
+            --pastel-blue: #d6e4f0;
+            --pastel-blue-hover: #aec6cf;
+            --pastel-green: #d8f3dc;
+            --pastel-green-hover: #b7e4c7;
+            --pastel-red: #fde2e4;
+            --pastel-red-hover: #ffcad4;
+            --pastel-purple: #eae4f9;
+            --pastel-purple-hover: #d6c7f2;
+            --pastel-orange: #ffe5d9;
+            --pastel-orange-hover: #fec89a;
+            
+            --shadow-soft: 0 10px 30px rgba(189, 197, 209, 0.3);
+            --shadow-button: 0 4px 6px rgba(163, 177, 198, 0.3);
+            --border-radius-lg: 24px;
+            --border-radius-md: 16px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--primary-bg);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 24px;
+            overflow-x: hidden;
+        }
+
+        /* 헤더 디자인 */
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        header h1 {
+            font-size: 2.6rem;
+            color: #2d3748;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            text-shadow: 1px 2px 4px rgba(0, 0, 0, 0.04);
+        }
+
+        header p {
+            font-size: 1.15rem;
+            color: var(--text-muted);
+            margin-top: 8px;
+            font-weight: 500;
+        }
+
+        /* 레이아웃 컨테이너 */
+        .container {
+            display: grid;
+            grid-template-columns: 1.12fr 0.88fr;
+            gap: 32px;
+            width: 100%;
+            max-width: 1350px;
+            margin: 0 auto;
+            flex-grow: 1;
+        }
+
+        @media (max-width: 1024px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* 공통 패널 카드 스타일 */
+        .app-panel {
+            background-color: var(--card-bg);
+            border-radius: var(--border-radius-lg);
+            box-shadow: var(--shadow-soft);
+            padding: 32px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            position: relative;
+        }
+
+        .app-panel:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 15px 35px rgba(189, 197, 209, 0.45);
+        }
+
+        .panel-title {
+            font-size: 1.65rem;
+            font-weight: 800;
+            margin-bottom: 24px;
+            color: #3d4a5d;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+            border-bottom: 2.5px dashed #eef2f7;
+            padding-bottom: 16px;
+        }
+
+        /* 🎯 돌림판 디자인 영역 */
+        .wheel-workspace {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            gap: 24px;
+        }
+
+        .wheel-box {
+            position: relative;
+            width: 380px;
+            height: 380px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* 돌림판 상단 삼각 포인터 */
+        .wheel-marker {
+            position: absolute;
+            top: -16px;
+            z-index: 10;
+            width: 34px;
+            height: 44px;
+            filter: drop-shadow(0px 4px 6px rgba(0, 0, 0, 0.15));
+            animation: bouncePin 0.8s infinite alternate ease-in-out;
+            transform-origin: bottom center;
+        }
+
+        @keyframes bouncePin {
+            0% { transform: translateY(0) scaleY(1); }
+            100% { transform: translateY(-4px) scaleY(1.04); }
+        }
+
+        #wheelCanvas {
+            border-radius: 50%;
+            box-shadow: 0 8px 25px rgba(163, 177, 198, 0.4);
+            transform: rotate(0deg);
+        }
+
+        /* 명단 입력 영역 */
+        .control-group {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .input-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #4a5568;
+        }
+
+        .count-badge {
+            background-color: var(--pastel-purple);
+            color: #553c9a;
+            padding: 4px 14px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 700;
+        }
+
+        .text-input-area {
+            width: 100%;
+            height: 110px;
+            border: 2px solid #e2e8f0;
+            border-radius: var(--border-radius-md);
+            padding: 14px;
+            font-size: 1.1rem;
+            resize: none;
+            outline: none;
+            transition: all 0.2s ease;
+            background-color: #f8fafc;
+            color: var(--text-main);
+            line-height: 1.5;
+        }
+
+        .text-input-area:focus {
+            border-color: #cbd5e1;
+            box-shadow: 0 0 0 4px rgba(214, 228, 240, 0.6);
+            background-color: #ffffff;
+        }
+
+        /* ⏱️ 타이머 디자인 영역 */
+        .timer-workspace {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            height: 100%;
+            gap: 24px;
+        }
+
+        /* 대형 원형 타이머 스크린 */
+        .timer-visual-container {
+            position: relative;
+            width: 280px;
+            height: 280px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .timer-svg {
+            position: absolute;
+            transform: rotate(-90deg);
+            width: 100%;
+            height: 100%;
+        }
+
+        .timer-bg-circle {
+            fill: none;
+            stroke: #edf2f7;
+            stroke-width: 12;
+        }
+
+        .timer-progress-circle {
+            fill: none;
+            stroke: var(--pastel-blue-hover);
+            stroke-width: 12;
+            stroke-linecap: round;
+            transition: stroke-dashoffset 1s linear;
+        }
+
+        .timer-text-overlay {
+            position: absolute;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .timer-digits {
+            font-size: 4.8rem;
+            font-weight: 800;
+            color: #2d3748;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: -2px;
+            line-height: 1;
+        }
+
+        .timer-subtitle {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            font-weight: 700;
+            letter-spacing: 2px;
+            margin-top: 4px;
+        }
+
+        /* 타이머 퀵 조작 및 수동 조작 단축키 */
+        .preset-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+            width: 100%;
+        }
+
+        .btn-preset {
+            background-color: #f8fafc;
+            border: 2px solid #e2e8f0;
+            color: #4a5568;
+            padding: 10px 4px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.15);
+        }
+
+        .btn-preset:hover {
+            background-color: var(--pastel-purple);
+            border-color: #ced4da;
+            color: #553c9a;
+            transform: scale(1.05);
+        }
+
+        .manual-config-box {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #f8fafc;
+            padding: 10px 20px;
+            border-radius: var(--border-radius-md);
+            border: 2px solid #edf2f7;
+        }
+
+        .manual-config-box input {
+            width: 55px;
+            border: none;
+            background: transparent;
+            font-size: 1.3rem;
+            font-weight: 800;
+            text-align: center;
+            color: var(--text-main);
+            outline: none;
+        }
+
+        .manual-config-box span {
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--text-muted);
+        }
+
+        /* 글로벌 버튼 디자인 규격 */
+        .btn-row {
+            display: flex;
+            gap: 12px;
+            width: 100%;
+        }
+
+        .btn-action {
+            flex: 1;
+            padding: 16px 20px;
+            font-size: 1.15rem;
+            font-weight: 800;
+            border: none;
+            border-radius: var(--border-radius-md);
+            cursor: pointer;
+            box-shadow: var(--shadow-button);
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-action:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 15px rgba(163, 177, 198, 0.45);
+        }
+
+        .btn-action:active {
+            transform: translateY(1px);
+        }
+
+        /* 개별 액션 색상 설정 */
+        .btn-wheel-trigger {
+            background-color: var(--pastel-purple);
+            color: #44337a;
+        }
+        .btn-wheel-trigger:hover {
+            background-color: var(--pastel-purple-hover);
+        }
+
+        .btn-timer-start {
+            background-color: var(--pastel-green);
+            color: #22543d;
+        }
+        .btn-timer-start:hover {
+            background-color: var(--pastel-green-hover);
+        }
+
+        .btn-timer-pause {
+            background-color: var(--pastel-orange);
+            color: #7b341e;
+        }
+        .btn-timer-pause:hover {
+            background-color: var(--pastel-orange-hover);
+        }
+
+        .btn-timer-reset {
+            background-color: var(--pastel-red);
+            color: #742a2a;
+        }
+        .btn-timer-reset:hover {
+            background-color: var(--pastel-red-hover);
+        }
+
+        /* 축하 당첨자 모달 레이아웃 */
+        .modal-blur-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(45, 55, 72, 0.5);
+            backdrop-filter: blur(6px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .modal-blur-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-card {
+            background-color: var(--card-bg);
+            border-radius: 28px;
+            width: 90%;
+            max-width: 500px;
+            padding: 40px;
+            text-align: center;
+            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.18);
+            transform: scale(0.85);
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.25);
+            border: 4px solid var(--pastel-purple-hover);
+        }
+
+        .modal-blur-overlay.active .modal-card {
+            transform: scale(1);
+        }
+
+        .celebrate-badge {
+            display: inline-block;
+            background-color: var(--pastel-orange);
+            color: #c05621;
+            padding: 8px 18px;
+            border-radius: 20px;
+            font-size: 1.05rem;
+            font-weight: 800;
+            margin-bottom: 20px;
+            animation: pulseEffect 1.5s infinite;
+        }
+
+        @keyframes pulseEffect {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.06); }
+            100% { transform: scale(1); }
+        }
+
+        .winner-display-text {
+            font-size: 3.2rem;
+            font-weight: 900;
+            color: #1a202c;
+            margin-bottom: 28px;
+            word-break: break-all;
+            line-height: 1.2;
+        }
+
+        .modal-button-group {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+        }
+
+        .btn-modal-action {
+            padding: 12px 24px;
+            font-size: 1.05rem;
+            font-weight: 800;
+            border-radius: 12px;
+            border: none;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+
+        .btn-modal-action:active {
+            transform: scale(0.97);
+        }
+
+        .btn-close-confirm {
+            background-color: var(--pastel-blue);
+            color: #2b6cb0;
+        }
+        .btn-close-confirm:hover {
+            background-color: var(--pastel-blue-hover);
+        }
+
+        .btn-exclude-save {
+            background-color: var(--pastel-red);
+            color: #9b2c2c;
+        }
+        .btn-exclude-save:hover {
+            background-color: var(--pastel-red-hover);
+        }
+
+        /* 캔버스 가로막 방지 뒷배경 */
+        #confettiCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 105;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>🏫 즐거운 교실 수업 도우미</h1>
+        <p>선생님의 멋진 수업을 위한 맞춤형 발표 돌림판 & 고대비 카운트다운 타이머</p>
+    </header>
+
+    <div class="container">
+        <!-- 🎯 돌림판 패널 -->
+        <section class="app-panel">
+            <div class="panel-title">
+                <span>🎯</span>
+                <span>오늘의 주인공은 누구? 돌림판</span>
+            </div>
+            
+            <div class="wheel-workspace">
+                <div class="wheel-box">
+                    <!-- 회전판 포인터 (정교한 핀) -->
+                    <svg class="wheel-marker" viewBox="0 0 30 45">
+                        <path d="M15,45 L30,10 C30,4.48 23.28,0 15,0 C6.72,0 0,4.48 0,10 L15,45 Z" fill="#fc8181" stroke="#ffffff" stroke-width="2.5"/>
+                        <circle cx="15" cy="12" r="4.5" fill="#ffffff" />
+                    </svg>
+                    <canvas id="wheelCanvas" width="370" height="370"></canvas>
+                </div>
+
+                <div class="control-group">
+                    <div class="input-header">
+                        <span>👥 참여 명단 입력 (줄바꿈 구분)</span>
+                        <span class="count-badge" id="listCounter">총 6개 항목</span>
+                    </div>
+                    <textarea class="text-input-area" id="listInput" placeholder="돌림판에 등록할 학생 이름이나 모둠명을 한 줄씩 입력하세요.">1모둠
+2모둠
+3모둠
+4모둠
+5모둠
+6모둠</textarea>
+                </div>
+
+                <div class="btn-row">
+                    <button class="btn-action btn-wheel-trigger" id="btnSpin" onclick="startSpinning()">
+                        <svg width="22" height="22" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2c5.52 0 10 4.48 10 10s-4.48 10-10 10S2 17.52 2 12 6.48 2 12 2zm1 10h5l-6-6-6 6h5v4h2v-4z"/></svg>
+                        돌려돌려 돌림판!
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ⏱️ 타이머 패널 -->
+        <section class="app-panel">
+            <div class="panel-title">
+                <span>⏱️</span>
+                <span>집중 시간 관리 타이머</span>
+            </div>
+
+            <div class="timer-workspace">
+                <!-- SVG 원형 게이지 연계형 타이머 화면 -->
+                <div class="timer-visual-container">
+                    <svg class="timer-svg" viewBox="0 0 220 220">
+                        <circle class="timer-bg-circle" cx="110" cy="110" r="95"></circle>
+                        <circle class="timer-progress-circle" id="timerProgress" cx="110" cy="110" r="95" stroke-dasharray="596.9" stroke-dashoffset="0"></circle>
+                    </svg>
+                    <div class="timer-text-overlay">
+                        <div class="timer-digits" id="timeDisplay">05:00</div>
+                        <div class="timer-subtitle">REMAINING</div>
+                    </div>
+                </div>
+
+                <!-- 빠른 시간 설정 템플릿 -->
+                <div class="preset-grid">
+                    <button class="btn-preset" onclick="applyPreset(1)">1분</button>
+                    <button class="btn-preset" onclick="applyPreset(3)">3분</button>
+                    <button class="btn-preset" onclick="applyPreset(5)">5분</button>
+                    <button class="btn-preset" onclick="applyPreset(10)">10분</button>
+                    <button class="btn-preset" onclick="applyPreset(15)">15분</button>
+                </div>
+
+                <!-- 수동 정밀 설정 다이얼 -->
+                <div class="manual-config-box">
+                    <input type="number" id="inputMin" value="5" min="0" max="99" onchange="applyManualTimer()">
+                    <span>분</span>
+                    <input type="number" id="inputSec" value="0" min="0" max="59" onchange="applyManualTimer()">
+                    <span>초</span>
+                </div>
+
+                <!-- 타이머 통합 핸들링 버튼 세트 -->
+                <div class="btn-row">
+                    <button class="btn-action btn-timer-start" id="btnStartTimer" onclick="runTimer()">
+                        <svg width="20" height="20" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                        시작
+                    </button>
+                    <button class="btn-action btn-timer-pause" onclick="pauseTimer()">
+                        <svg width="20" height="20" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+                        정지
+                    </button>
+                    <button class="btn-action btn-timer-reset" onclick="resetTimer()">
+                        <svg width="20" height="20" fill="currentColor" viewBox="0 0 24 24"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+                        리셋
+                    </button>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- 🎁 당첨자 발표 축하 모달 -->
+    <div class="modal-blur-overlay" id="resultModal">
+        <div class="modal-card">
+            <span class="celebrate-badge">🎉 오늘의 주인공! 🎉</span>
+            <div class="winner-display-text" id="modalText">축하합니다!</div>
+            <div class="modal-button-group">
+                <button class="btn-modal-action btn-close-confirm" onclick="closeModal()">확인</button>
+                <button class="btn-modal-action btn-exclude-save" id="btnExclude">이번 추첨에서 제외</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 🎊 백그라운드 꽃가루 캔버스 -->
+    <canvas id="confettiCanvas"></canvas>
+
+    <script>
+        /* ==========================================================================
+           1. 사운드 생성 모듈 (Web Audio API를 활용한 무설치 효과음)
+           ========================================================================== */
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        // 실실로폰 소리 (딩동댕 - 도, 미, 솔, 도 계열 알림음)
+        function playChime() {
+            const now = audioCtx.currentTime;
+            
+            // 미 (E5)
+            triggerTone(659.25, now, 0.4);
+            // 솔 (G5)
+            triggerTone(783.99, now + 0.22, 0.4);
+            // 도 (C6)
+            triggerTone(1046.50, now + 0.44, 0.7);
+        }
+
+        // 특정 주파수와 듀레이션의 깨끗한 실로폰 파형 생성
+        function triggerTone(freq, startTime, duration) {
+            const osc = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            
+            osc.type = 'triangle'; // 맑은 실로폰 느낌의 부드러운 하모닉스
+            osc.frequency.setValueAtTime(freq, startTime);
+            
+            gainNode.gain.setValueAtTime(0.25, startTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+            
+            osc.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            
+            osc.start(startTime);
+            osc.stop(startTime + duration);
+        }
+
+        // 돌림판 회전 도중 스치며 발생하는 정교한 틱 오디오 효과음
+        function playTick() {
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(1400, now);
+            osc.frequency.exponentialRampToValueAtTime(250, now + 0.04);
+            
+            gainNode.gain.setValueAtTime(0.12, now);
+            gainNode.gain.exponentialRampToValueAtTime(0.005, now + 0.04);
+            
+            osc.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            
+            osc.start(now);
+            osc.stop(now + 0.04);
+        }
+
+        /* ==========================================================================
+           2. 🎯 돌림판(룰렛) 코어 프로그램
+           ========================================================================== */
+        const canvas = document.getElementById("wheelCanvas");
+        const ctx = canvas.getContext("2d");
+        const listInput = document.getElementById("listInput");
+        const listCounter = document.getElementById("listCounter");
+
+        // 감성 넘치는 파스텔 톤 가시성 조합 팔레트
+        const pastelColors = [
+            "#FFB7B2", "#FFDAC1", "#E2F0CB", "#B5EAD7", "#C7CEEA",
+            "#FBC4AB", "#FFEEEE", "#D8E2DC", "#FFE5D9", "#ECE4DB",
+            "#F5CAC3", "#F6BD60"
+        ];
+
+        let currentAngle = 0;       // 현재 누적 회전각 (라디안)
+        let isSpinning = false;     // 작동 중 보호 플래그
+        let lastSelectedIdx = -1;   // 당첨 기록 보관
+
+        // 개행 기준 명단 추출 정밀 필터링
+        function getItems() {
+            return listInput.value
+                .split("\n")
+                .map(item => item.trim())
+                .filter(item => item.length > 0);
+        }
+
+        // 현재 명단 수 카운트 배지 리프레시
+        function refreshListCounter() {
+            const list = getItems();
+            listCounter.innerText = `총 ${list.length}개 항목`;
+        }
+
+        // 돌림판 룰렛 드로잉 엔진
+        function drawWheel() {
+            const items = getItems();
+            const length = items.length;
+            const cx = canvas.width / 2;
+            const cy = canvas.height / 2;
+            const radius = cx - 12;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            if (length === 0) {
+                // 비어 있는 예외 모드 스탠바이 디자인
+                ctx.beginPath();
+                ctx.arc(cx, cy, radius, 0, 2 * Math.PI);
+                ctx.fillStyle = "#f8fafc";
+                ctx.fill();
+                ctx.lineWidth = 3;
+                ctx.strokeStyle = "#e2e8f0";
+                ctx.stroke();
+                
+                ctx.fillStyle = "#a0aec0";
+                ctx.font = "bold 1.15rem 'Pretendard'";
+                ctx.textAlign = "center";
+                ctx.fillText("등록 대기 중입니다", cx, cy);
+                return;
+            }
+
+            const sliceAngle = (2 * Math.PI) / length;
+
+            for (let i = 0; i < length; i++) {
+                const startAngle = currentAngle + (i * sliceAngle);
+                const endAngle = startAngle + sliceAngle;
+
+                // 부채꼴 구역 생성
+                ctx.beginPath();
+                ctx.moveTo(cx, cy);
+                ctx.arc(cx, cy, radius, startAngle, endAngle);
+                ctx.fillStyle = pastelColors[i % pastelColors.length];
+                ctx.fill();
+                
+                // 경계선 라인 연출
+                ctx.lineWidth = 3;
+                ctx.strokeStyle = "#ffffff";
+                ctx.stroke();
+
+                // 텍스트 위치 설계 계산
+                ctx.save();
+                ctx.translate(cx, cy);
+                ctx.rotate(startAngle + (sliceAngle / 2));
+                
+                ctx.fillStyle = "#2d3748";
+                const label = items[i];
+                
+                // 가로 너비 초과 시 유동적 폰트 오토 크기 가중치 설정
+                let fontSpec = "800 1.25rem 'Pretendard'";
+                if (label.length > 7) fontSpec = "800 1.05rem 'Pretendard'";
+                if (label.length > 12) fontSpec = "800 0.85rem 'Pretendard'";
+                
+                ctx.font = fontSpec;
+                ctx.textAlign = "right";
+                ctx.textBaseline = "middle";
+                
+                // 안쪽으로 여백 오프셋 지정
+                ctx.fillText(label, radius - 24, 0);
+                ctx.restore();
+            }
+
+            // 정중앙 가운뎃점 커버 데코레이션
+            ctx.beginPath();
+            ctx.arc(cx, cy, 32, 0, 2 * Math.PI);
+            ctx.fillStyle = "#ffffff";
+            ctx.shadowColor = 'rgba(163, 177, 198, 0.4)';
+            ctx.shadowBlur = 8;
+            ctx.fill();
+            ctx.shadowBlur = 0; // 잔상 디폴트 리셋
+            ctx.lineWidth = 4;
+            ctx.strokeStyle = "#e2e8f0";
+            ctx.stroke();
+
+            // 내부 포인트 센터 디자이닝
+            ctx.beginPath();
+            ctx.arc(cx, cy, 12, 0, 2 * Math.PI);
+            ctx.fillStyle = "#b794f4";
+            ctx.fill();
+        }
+
+        // 인풋 수동 감지 연계 리스너
+        listInput.addEventListener("input", () => {
+            refreshListCounter();
+            drawWheel();
+        });
+
+
+        // 돌림판 돌리기 기동
+        function startSpinning() {
+            if (isSpinning) return;
+
+            const items = getItems();
+            if (items.length === 0) {
+                alert("돌림판에 등록할 항목을 적어주세요!");
+                return;
+            }
+
+            isSpinning = true;
+            document.getElementById("btnSpin").disabled = true;
+
+            // 브라우저 정책 보안 락 활성화 대응 해제
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+
+            const duration = 4200; // 가속 회전 총 4.2초간 가동
+            const spinForce = Math.random() * 0.25 + 0.45; // 초기 렌덤 스타트 각도 스피드
+            let startTime = null;
+            let lastTickAngle = 0;
+            const tickGap = (2 * Math.PI) / items.length;
+
+            function processFrame(timestamp) {
+                if (!startTime) startTime = timestamp;
+                const elapsed = timestamp - startTime;
+
+                if (elapsed < duration) {
+                    const ratio = elapsed / duration;
+                    // 삼각 기법의 감속 기하 수식을 이용한 부드러운 이징 구현
+                    const forceRatio = Math.sin((1 - ratio) * Math.PI / 2);
+                    const speed = spinForce * forceRatio;
+
+                    currentAngle += speed;
+
+                    // 특정 임계각 경계를 만날 때마다 물리적인 똑딱 효과음 제어
+                    if (currentAngle - lastTickAngle >= tickGap) {
+                        playTick();
+                        lastTickAngle = currentAngle;
+                    }
+
+                    drawWheel();
+                    requestAnimationFrame(processFrame);
+                } else {
+                    // 회전 종료 시점 및 연산
+                    isSpinning = false;
+                    document.getElementById("btnSpin").disabled = false;
+
+                    const totalCycle = 2 * Math.PI;
+                    const sliceAngle = totalCycle / items.length;
+
+                    // 포인터가 12시 정각(각도로는 -90도, 즉 1.5 * Math.PI) 기준 위치 정적 수식 산출
+                    let resolvedAngle = (1.5 * Math.PI - currentAngle) % totalCycle;
+                    if (resolvedAngle < 0) {
+                        resolvedAngle += totalCycle;
+                    }
+
+                    const winnerIndex = Math.floor(resolvedAngle / sliceAngle);
+                    lastSelectedIdx = winnerIndex; // 제거 기능 타겟 보관
+
+                    openCelebrationModal(items[winnerIndex]);
+                }
+            }
+
+            requestAnimationFrame(processFrame);
+        }
+
+        /* ==========================================================================
+           3. 🎁 당첨자 발표 축하 모달 & 꽃가루(Confetti) 제어 모듈
+           ========================================================================== */
+        const resultModal = document.getElementById("resultModal");
+        const modalText = document.getElementById("modalText");
+        const btnExclude = document.getElementById("btnExclude");
+        const confettiCanvas = document.getElementById("confettiCanvas");
+        const confettiCtx = confettiCanvas.getContext("2d");
+
+        let confettiList = [];
+        let isConfettiActive = false;
+
+        function adjustConfettiSize() {
+            confettiCanvas.width = window.innerWidth;
+            confettiCanvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', adjustConfettiSize);
+        adjustConfettiSize();
+
+        // 꽃가루 파티클 생성 구조
+        class PaperParticle {
+            constructor() {
+                this.x = Math.random() * confettiCanvas.width;
+                this.y = Math.random() * -confettiCanvas.height;
+                this.size = Math.random() * 8 + 6;
+                this.color = pastelColors[Math.floor(Math.random() * pastelColors.length)];
+                this.ySpeed = Math.random() * 4.5 + 3.5;
+                this.xSpeed = Math.random() * 2.5 - 1.25;
+                this.angle = Math.random() * 360;
+                this.angleSpeed = Math.random() * 3 - 1.5;
+            }
+
+            step() {
+                this.y += this.ySpeed;
+                this.x += this.xSpeed;
+                this.angle += this.angleSpeed;
+
+                if (this.y > confettiCanvas.height) {
+                    this.y = -20;
+                    this.x = Math.random() * confettiCanvas.width;
+                }
+            }
+
+            render() {
+                confettiCtx.save();
+                confettiCtx.translate(this.x, this.y);
+                confettiCtx.rotate(this.angle * Math.PI / 180);
+                confettiCtx.fillStyle = this.color;
+                confettiCtx.fillRect(-this.size/2, -this.size/2, this.size, this.size);
+                confettiCtx.restore();
+            }
+        }
+
+        // 콘페티 스타터 가동
+        function triggerConfetti() {
+            confettiList = [];
+            for (let i = 0; i < 120; i++) {
+                confettiList.push(new PaperParticle());
+            }
+            isConfettiActive = true;
+            loopConfetti();
+        }
+
+        function loopConfetti() {
+            if (!isConfettiActive) {
+                confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+                return;
+            }
+            confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+            confettiList.forEach(particle => {
+                particle.step();
+                particle.render();
+            });
+            requestAnimationFrame(loopConfetti);
+        }
+
+        function clearConfetti() {
+            isConfettiActive = false;
+        }
+
+        // 당첨 축하 팝업 모달 구동
+        function openCelebrationModal(winnerName) {
+            modalText.innerText = `✨ ${winnerName} ✨`;
+            resultModal.classList.add("active");
+            
+            playChime(); // 축하 종소리
+            triggerConfetti(); // 팡파르 꽃가루
+        }
+
+        // 모달창 수동 소거
+        function closeModal() {
+            resultModal.classList.remove("active");
+            clearConfetti();
+            btnExclude.style.display = "inline-block"; // 기본 복귀 보존
+        }
+
+        // 이번 추첨에서 제외 기능
+        btnExclude.onclick = function() {
+            if (lastSelectedIdx === -1) return;
+
+            let items = getItems();
+            if (lastSelectedIdx < items.length) {
+                items.splice(lastSelectedIdx, 1);
+                listInput.value = items.join("\n");
+                refreshListCounter();
+                drawWheel();
+            }
+            closeModal();
+        };
+
+
+        /* ==========================================================================
+           4. ⏱️ 집중 활동 타이머 컨트롤 시스템
+           ========================================================================== */
+        let remainingSeconds = 300; // 5분 기본값 세팅
+        let initialSetupSeconds = 300;
+        let timerHandler = null;
+
+        const timeDisplayElement = document.getElementById("timeDisplay");
+        const progressIndicator = document.getElementById("timerProgress");
+        const inputMinElement = document.getElementById("inputMin");
+        const inputSecElement = document.getElementById("inputSec");
+
+        // 타이머 원형 게이지바 연계
+        function updateProgress() {
+            const circleLength = 596.9; // 2 * Math.PI * 95 r
+            let offset = circleLength;
+
+            if (initialSetupSeconds > 0) {
+                const ratio = remainingSeconds / initialSetupSeconds;
+                offset = circleLength * ratio;
+            } else {
+                offset = 0;
+            }
+            progressIndicator.style.strokeDashoffset = offset;
+        }
+
+        // 디지털 타이머 넘버링 포맷팅 렌더링
+        function formatAndRender() {
+            const min = Math.floor(remainingSeconds / 60);
+            const sec = remainingSeconds % 60;
+            timeDisplayElement.innerText = `${String(min).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+        }
+
+        // 타이머 UI 갱신 통합 묶음
+        function refreshTimerUI() {
+            formatAndRender();
+            updateProgress();
+        }
+
+        // 프리셋 단축 버튼 핸들링
+        function applyPreset(minVal) {
+            pauseTimer();
+            remainingSeconds = minVal * 60;
+            initialSetupSeconds = remainingSeconds;
+
+            inputMinElement.value = minVal;
+            inputSecElement.value = 0;
+
+            refreshTimerUI();
+        }
+
+        // 다이얼 수동 기입 데이터 반영
+        function applyManualTimer() {
+            pauseTimer();
+            const min = parseInt(inputMinElement.value) || 0;
+            const sec = parseInt(inputSecElement.value) || 0;
+            remainingSeconds = (min * 60) + sec;
+            initialSetupSeconds = remainingSeconds;
+
+            refreshTimerUI();
+        }
+
+        // 카운트다운 타이머 시작
+        function runTimer() {
+            if (timerHandler) return; // 중복 타이머 구동 차단
+            
+            if (remainingSeconds <= 0) {
+                alert("설정 시간이 없습니다! 시간을 지정하고 시작을 눌러주세요.");
+                return;
+            }
+
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+
+            // 구동중 상태 버튼 액티브 피드백 디자인
+            document.getElementById("btnStartTimer").style.backgroundColor = "rgba(183, 228, 199, 0.7)";
+
+            timerHandler = setInterval(() => {
+                if (remainingSeconds > 0) {
+                    remainingSeconds--;
+                    refreshTimerUI();
+                } else {
+                    // 카운트다운 완료 벨
+                    pauseTimer();
+                    playChime();
+                    triggerEndedModal();
+                }
+            }, 1000);
+        }
+
+        // 일시정지
+        function pauseTimer() {
+            if (timerHandler) {
+                clearInterval(timerHandler);
+                timerHandler = null;
+            }
+            document.getElementById("btnStartTimer").style.backgroundColor = "";
+        }
+
+        // 초기화
+        function resetTimer() {
+            pauseTimer();
+            applyManualTimer();
+        }
+
+        // 타이머 만료 전용 모달 연동 출력
+        function triggerEndedModal() {
+            modalText.innerText = "⏰ 활동 종료! ⏰";
+            btnExclude.style.display = "none"; // 타이머 모드에선 제외 버튼 숨김
+            resultModal.classList.add("active");
+            triggerConfetti();
+        }
+
+        /* ==========================================================================
+           5. 시스템 온로드 이니셜라이징
+           ========================================================================== */
+        window.onload = function() {
+            refreshListCounter();
+            drawWheel();
+            applyManualTimer();
+        };
+    </script>
+</body>
+</html>
